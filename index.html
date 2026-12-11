@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flow — Daily Dispatch</title>
+<meta name="claude:search" content="A ledger-styled personal task tracker for running an e-commerce shop alongside academics. Tasks are tagged Business, Academics or Personal, stamped essential or left plain, and filed under Today, Tomorrow, This Week or Later. A ledger strip shows time left today, tasks left, and a day streak; a dashed-border focus timer and a night-review tally round it out. Looks like a shop dispatch ledger: kraft-paper tones, hairline rules, a red ink 'essential' stamp, typewriter-style numerals. Also called: task tracker, to-do app, daily planner, focus tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+:root{
+  --paper:#ECE2CC; --paper2:#E2D4AE; --ink:#2A2316; --ink-muted:#766a4d;
+  --rule:#C7B585; --stamp:#9C2B22; --seal:#3F6652;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#16130F; --paper2:#1F1A13; --ink:#E7DCC0; --ink-muted:#998D6E;
+    --rule:#483D2A; --stamp:#D9685A; --seal:#6FB79A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#16130F; --paper2:#1F1A13; --ink:#E7DCC0; --ink-muted:#998D6E;
+  --rule:#483D2A; --stamp:#D9685A; --seal:#6FB79A;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:'Lora',Georgia,'Times New Roman',serif;
+  padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);
+  min-height:100%;
+}
+.wrap{max-width:620px;margin:0 auto;padding:22px 0 60px;}
+.mono{font-family:'Courier Prime',ui-monospace,'SFMono-Regular',Menlo,monospace;}
+.masthead-row{display:flex;justify-content:space-between;align-items:baseline;}
+h1{font-size:1.7rem;letter-spacing:.02em;margin:0;font-family:'Courier Prime',ui-monospace,monospace;}
+.datestamp{font-size:.72rem;color:var(--ink-muted);}
+.rule-thick{height:3px;background:var(--ink);margin-top:10px;}
+.rule-thin{height:1px;background:var(--rule);margin-top:3px;margin-bottom:14px;}
+.tagline{color:var(--ink-muted);font-size:.88rem;font-style:italic;margin-bottom:18px;}
+
+.ledger-row{display:flex;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);margin-bottom:18px;}
+.lcol{flex:1;text-align:center;padding:10px 6px;position:relative;}
+.lcol+.lcol{border-left:1px solid var(--rule);}
+.lval{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums;}
+.llbl{font-size:.66rem;color:var(--ink-muted);margin-top:2px;}
+
+.catrow{display:flex;border-bottom:1px solid var(--rule);margin-bottom:18px;padding-bottom:10px;}
+.ccol{flex:1;text-align:center;}
+.cval{font-weight:700;font-size:.98rem;}
+.clbl{font-size:.68rem;color:var(--ink-muted);margin-top:2px;}
+
+.focusbar{background:var(--paper2);border:2px dashed var(--ink);border-radius:2px;padding:14px;margin-bottom:18px;text-align:center;}
+.focus-title{font-size:.75rem;color:var(--ink-muted);margin-bottom:4px;}
+.focus-time{font-size:2.2rem;font-weight:700;color:var(--seal);font-variant-numeric:tabular-nums;}
+.focus-controls{display:flex;gap:8px;justify-content:center;margin-top:10px;}
+.focus-controls button{padding:7px 16px;font-size:.78rem;border-radius:2px;}
+
+.quickrow{display:flex;gap:9px;overflow-x:auto;margin-bottom:18px;padding-bottom:3px;}
+.qbtn{flex:0 0 auto;background:var(--paper2);border:1px solid var(--ink);border-radius:2px;padding:6px 10px;font-size:.72rem;color:var(--ink);cursor:pointer;white-space:nowrap;}
+
+.tabs{display:flex;border-bottom:1px solid var(--rule);margin-bottom:18px;}
+.tab{flex:1;text-align:center;padding:9px 4px;font-size:.75rem;color:var(--ink-muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;}
+.tab.active{color:var(--ink);border-bottom-color:var(--stamp);font-weight:700;}
+
+.reviewBtnRow button, .backuprow button{font-family:'Lora',Georgia,serif;}
+.reviewBtnRow{margin-bottom:16px;}
+.reviewBtnRow button{width:100%;background:var(--paper2);border:1px solid var(--ink);border-radius:2px;color:var(--ink);padding:9px;font-size:.85rem;cursor:pointer;}
+.reviewPanel{border:1px solid var(--ink);border-top:4px solid var(--stamp);border-radius:2px;padding:16px;margin-bottom:18px;background:var(--paper2);}
+.reviewHead{font-weight:700;margin-bottom:10px;}
+.reviewStat{font-size:1rem;color:var(--seal);font-weight:700;margin-bottom:10px;}
+.reviewSub{font-size:.74rem;color:var(--ink-muted);margin:10px 0 4px;}
+.reviewItem{font-size:.85rem;padding:5px 0;border-bottom:1px solid var(--rule);}
+.reviewItem.essential{color:var(--stamp);}
+.reviewItem.donetask{color:var(--ink-muted);text-decoration:line-through;}
+
+form{background:var(--paper2);border:1px solid var(--ink);border-top:4px solid var(--ink);border-radius:2px;padding:16px;margin-bottom:22px;display:grid;gap:10px;}
+input[type=text],select,input[type=time]{
+  background:var(--paper);border:1px solid var(--rule);color:var(--ink);
+  border-radius:2px;padding:9px 10px;font-size:.92rem;width:100%;font-family:inherit;
+}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+button{
+  background:var(--ink);color:var(--paper);border:none;border-radius:2px;
+  padding:9px 14px;font-size:.88rem;font-weight:600;cursor:pointer;
+}
+button.ghost{background:transparent;border:1px solid var(--ink);color:var(--ink);}
+
+.task{display:flex;align-items:flex-start;gap:10px;padding:12px 2px;border-bottom:1px solid var(--rule);}
+.task.done{opacity:.55;}
+.task.done .ttitle{text-decoration:line-through;}
+.check{width:18px;height:18px;border-radius:2px;border:2px solid var(--ink);background:none;flex:0 0 auto;margin-top:3px;cursor:pointer;}
+.task.done .check{background:var(--seal);border-color:var(--seal);}
+.tbody{flex:1;}
+.ttitle{font-size:.95rem;font-weight:600;}
+.meta{display:flex;gap:10px;margin-top:4px;flex-wrap:wrap;align-items:center;font-size:.72rem;color:var(--ink-muted);}
+.stamp-flag{display:inline-block;border:2px solid var(--stamp);color:var(--stamp);font-family:'Courier Prime',monospace;font-size:.6rem;font-weight:700;letter-spacing:.05em;padding:1px 5px;border-radius:2px;transform:rotate(-3deg);}
+.focus{background:none;border:none;color:var(--seal);font-size:1.05rem;cursor:pointer;padding:2px 4px;}
+.push{background:none;border:none;color:var(--ink-muted);font-size:1.05rem;cursor:pointer;padding:2px 4px;}
+.del{background:none;border:none;color:var(--stamp);font-size:1rem;cursor:pointer;padding:2px 4px;}
+.empty{color:var(--ink-muted);font-size:.88rem;text-align:center;padding:30px 0;font-style:italic;}
+
+.backuprow{display:flex;gap:18px;justify-content:center;margin-top:26px;border-top:1px solid var(--rule);padding-top:14px;}
+.backuprow button{background:none;border:none;color:var(--ink-muted);font-size:.78rem;text-decoration:underline;cursor:pointer;padding:4px;}
+.toast{font-size:.75rem;color:var(--seal);text-align:center;margin-top:10px;min-height:1.1em;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead-row">
+    <h1>FLOW</h1>
+    <div class="datestamp mono" id="dateStamp"></div>
+  </div>
+  <div class="rule-thick"></div>
+  <div class="rule-thin"></div>
+  <div class="tagline">Daily dispatch for Pictorial Shop, academics, and everything else.</div>
+
+  <div class="focusbar" id="focusbar" style="display:none;">
+    <div class="focus-title mono" id="focusTitle"></div>
+    <div class="focus-time mono" id="focusTime">25:00</div>
+    <div class="focus-controls">
+      <button type="button" id="focusStartPause">Start</button>
+      <button type="button" class="ghost" id="focusReset">Reset</button>
+      <button type="button" class="ghost" id="focusClose">Close</button>
+    </div>
+  </div>
+
+  <div class="ledger-row mono">
+    <div class="lcol"><div class="lval" id="countdown">--:--:--</div><div class="llbl">left today</div></div>
+    <div class="lcol"><div class="lval" id="pctLeft">—</div><div class="llbl">tasks left</div></div>
+    <div class="lcol"><div class="lval" id="streakVal">0</div><div class="llbl">day streak</div></div>
+  </div>
+
+  <div class="catrow mono" id="catrow"></div>
+
+  <div class="quickrow" id="quickrow"></div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="reviewBtnRow"><button type="button" id="reviewBtn">Night review</button></div>
+  <div class="reviewPanel" id="reviewPanel" style="display:none;">
+    <div class="reviewHead">Tonight's review</div>
+    <div id="reviewBody"></div>
+    <button type="button" class="ghost" id="reviewClose" style="margin-top:10px;width:100%;">Close</button>
+  </div>
+
+  <form id="form">
+    <input type="text" id="title" placeholder="What needs doing?" required>
+    <div class="row2">
+      <select id="category">
+        <option value="Business">Business</option>
+        <option value="Academics">Academics</option>
+        <option value="Personal">Personal</option>
+      </select>
+      <select id="period">
+        <option value="Today">Today</option>
+        <option value="Tomorrow">Tomorrow (plan tonight)</option>
+        <option value="This Week">This Week</option>
+        <option value="Later">Later</option>
+      </select>
+    </div>
+    <div class="row2">
+      <select id="weight">
+        <option value="essential">Essential</option>
+        <option value="optional">Optional / nice-to-have</option>
+      </select>
+      <input type="time" id="dueTime" title="Rough time (optional)">
+    </div>
+    <button type="submit">Add entry</button>
+  </form>
+
+  <div id="list"></div>
+
+  <div class="backuprow">
+    <button type="button" id="exportBtn">Save a copy</button>
+    <button type="button" id="importBtn">Load a copy</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none;">
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const KEY='flow_tasks_v1';
+const DATE_KEY='flow_last_date';
+const STREAK_KEY='flow_streak';
+let tasks = JSON.parse(localStorage.getItem(KEY) || '[]');
+let streak = parseInt(localStorage.getItem(STREAK_KEY) || '0', 10);
+let activeTab = 'Today';
+const periods = ['Today','Tomorrow','This Week','Later'];
+const cats = ['Business','Academics','Personal'];
+const presets = [
+  {title:'Check COD payments', category:'Business'},
+  {title:'Check new orders', category:'Business'},
+  {title:'Restock check', category:'Business'}
+];
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  if(!el) return;
+  el.textContent = msg;
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(()=>{ el.textContent=''; }, 4000);
+}
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(tasks)); render(); }
+function pad(n){ return String(n).padStart(2,'0'); }
+
+function rollover(){
+  const todayStr = new Date().toDateString();
+  const last = localStorage.getItem(DATE_KEY);
+  if(last !== todayStr){
+    if(last){
+      const endedToday = tasks.filter(t=>t.period==='Today');
+      const essentials = endedToday.filter(t=>t.weight==='essential');
+      if(essentials.length){
+        streak = essentials.every(t=>t.done) ? streak+1 : 0;
+      }
+      tasks = tasks.filter(t=>!(t.period==='Today' && t.done));
+    }
+    tasks.forEach(t=>{ if(t.period==='Tomorrow') t.period='Today'; });
+    localStorage.setItem(DATE_KEY, todayStr);
+    localStorage.setItem(STREAK_KEY, String(streak));
+    localStorage.setItem(KEY, JSON.stringify(tasks));
+  }
+}
+
+function updateDateStamp(){
+  const el = document.getElementById('dateStamp');
+  if(el) el.textContent = new Date().toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
+}
+
+function updateCountdown(){
+  const now = new Date();
+  const midnight = new Date(now); midnight.setHours(24,0,0,0);
+  const diff = midnight - now;
+  const h = Math.floor(diff/3600000);
+  const m = Math.floor((diff%3600000)/60000);
+  const s = Math.floor((diff%60000)/1000);
+  const el = document.getElementById('countdown');
+  if(el) el.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+function updateTodayPct(){
+  const todays = tasks.filter(t=>t.period==='Today');
+  const total = todays.length;
+  const left = todays.filter(t=>!t.done).length;
+  const el = document.getElementById('pctLeft');
+  if(el) el.textContent = total ? Math.round(left/total*100)+'%' : '—';
+}
+
+function setupQuickRow(){
+  const quickEl = document.getElementById('quickrow');
+  quickEl.innerHTML = presets.map((p,i)=>`<button type="button" class="qbtn" data-i="${i}">+ ${escapeHtml(p.title)}</button>`).join('');
+  quickEl.querySelectorAll('.qbtn').forEach(b=>b.onclick=()=>{
+    const p = presets[b.dataset.i];
+    tasks.push({
+      id: Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+      title: p.title, category: p.category, period:'Today', weight:'essential', dueTime:'', done:false
+    });
+    save();
+    toast('Added "'+p.title+'" to Today.');
+  });
+}
+
+function render(){
+  rollover();
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = periods.map(p=>`<div class="tab ${p===activeTab?'active':''}" data-p="${p}">${p}</div>`).join('');
+  tabsEl.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{activeTab=t.dataset.p; render();});
+
+  updateTodayPct();
+  const sv = document.getElementById('streakVal');
+  if(sv) sv.textContent = String(streak);
+
+  const catEl = document.getElementById('catrow');
+  catEl.innerHTML = cats.map(c=>{
+    const ct = tasks.filter(t=>t.category===c);
+    const done = ct.filter(t=>t.done).length;
+    const pct = ct.length ? Math.round(done/ct.length*100) : 0;
+    return `<div class="ccol"><div class="cval">${pct}%</div><div class="clbl">${c}</div></div>`;
+  }).join('');
+
+  const listEl = document.getElementById('list');
+  const shown = tasks.filter(t=>t.period===activeTab).sort((a,b)=> (a.done - b.done) || (a.weight==='essential'?-1:1));
+  if(!shown.length){ listEl.innerHTML = `<div class="empty">No entries yet. Add one above.</div>`; return; }
+  listEl.innerHTML = shown.map(t=>`
+    <div class="task ${t.done?'done':''}" data-id="${t.id}">
+      <button class="check" data-act="toggle"></button>
+      <div class="tbody">
+        <div class="ttitle">${escapeHtml(t.title)}</div>
+        <div class="meta">
+          ${t.weight==='essential'?'<span class="stamp-flag">ESSENTIAL</span>':''}
+          <span>${t.category}</span>
+          ${t.dueTime?`<span>${t.dueTime}</span>`:''}
+        </div>
+      </div>
+      ${t.period==='Today' && !t.done ? '<button class="focus" data-act="focus" title="Start focus timer">⏱</button>' : ''}
+      ${t.period==='Today' ? '<button class="push" data-act="push" title="Push to tomorrow">⏭</button>' : ''}
+      <button class="del" data-act="del">✕</button>
+    </div>
+  `).join('');
+  listEl.querySelectorAll('[data-act="toggle"]').forEach(b=>b.onclick=(e)=>{
+    const id=e.target.closest('.task').dataset.id;
+    const t=tasks.find(x=>x.id===id); t.done=!t.done; save();
+  });
+  listEl.querySelectorAll('[data-act="focus"]').forEach(b=>b.onclick=(e)=>{
+    const id=e.target.closest('.task').dataset.id;
+    const t=tasks.find(x=>x.id===id);
+    openFocus(id, t.title);
+  });
+  listEl.querySelectorAll('[data-act="push"]').forEach(b=>b.onclick=(e)=>{
+    const id=e.target.closest('.task').dataset.id;
+    const t=tasks.find(x=>x.id===id); t.period='Tomorrow'; save();
+    toast('Moved to Tomorrow.');
+  });
+  listEl.querySelectorAll('[data-act="del"]').forEach(b=>b.onclick=(e)=>{
+    const id=e.target.closest('.task').dataset.id;
+    tasks = tasks.filter(x=>x.id!==id); save();
+  });
+}
+
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+// Focus timer
+const FOCUS_DEFAULT = 25*60;
+let focusTaskId=null, focusSeconds=FOCUS_DEFAULT, focusRunning=false, focusTimerInt=null;
+
+function updateFocusDisplay(){
+  const m=Math.floor(focusSeconds/60), s=focusSeconds%60;
+  const el=document.getElementById('focusTime');
+  if(el) el.textContent = pad(m)+':'+pad(s);
+}
+function openFocus(taskId, title){
+  focusTaskId=taskId; focusSeconds=FOCUS_DEFAULT; focusRunning=false;
+  if(focusTimerInt){ clearInterval(focusTimerInt); focusTimerInt=null; }
+  document.getElementById('focusbar').style.display='block';
+  document.getElementById('focusTitle').textContent='Focus: '+title;
+  document.getElementById('focusStartPause').textContent='Start';
+  updateFocusDisplay();
+}
+function tickFocus(){
+  if(focusSeconds>0){
+    focusSeconds--; updateFocusDisplay();
+  } else {
+    clearInterval(focusTimerInt); focusTimerInt=null; focusRunning=false;
+    document.getElementById('focusStartPause').textContent='Start';
+    const t=tasks.find(x=>x.id===focusTaskId);
+    toast('Focus session done'+(t?(' — '+t.title):'')+'. Nice work.');
+  }
+}
+document.getElementById('focusStartPause').addEventListener('click', ()=>{
+  if(focusRunning){
+    clearInterval(focusTimerInt); focusTimerInt=null; focusRunning=false;
+    document.getElementById('focusStartPause').textContent='Start';
+  } else {
+    focusRunning=true;
+    document.getElementById('focusStartPause').textContent='Pause';
+    focusTimerInt=setInterval(tickFocus,1000);
+  }
+});
+document.getElementById('focusReset').addEventListener('click', ()=>{
+  if(focusTimerInt){ clearInterval(focusTimerInt); focusTimerInt=null; }
+  focusRunning=false; focusSeconds=FOCUS_DEFAULT;
+  document.getElementById('focusStartPause').textContent='Start';
+  updateFocusDisplay();
+});
+document.getElementById('focusClose').addEventListener('click', ()=>{
+  if(focusTimerInt){ clearInterval(focusTimerInt); focusTimerInt=null; }
+  focusRunning=false; focusTaskId=null;
+  document.getElementById('focusbar').style.display='none';
+});
+
+// Night review
+function renderReview(){
+  const todays = tasks.filter(t=>t.period==='Today');
+  const done = todays.filter(t=>t.done);
+  const missed = todays.filter(t=>!t.done);
+  const pct = todays.length ? Math.round(done.length/todays.length*100) : 0;
+  const body = document.getElementById('reviewBody');
+  let html = `<div class="reviewStat">${done.length}/${todays.length} done today (${pct}%)</div>`;
+  if(missed.length){
+    html += '<div class="reviewSub">Still open:</div>';
+    html += missed.map(t=>`<div class="reviewItem ${t.weight}">${escapeHtml(t.title)}</div>`).join('');
+  } else if(todays.length) {
+    html += '<div class="reviewSub">Everything on today\'s list got done.</div>';
+  } else {
+    html += '<div class="reviewSub">No entries were set for today.</div>';
+  }
+  if(done.length){
+    html += '<div class="reviewSub">Closed out:</div>';
+    html += done.map(t=>`<div class="reviewItem donetask">${escapeHtml(t.title)}</div>`).join('');
+  }
+  body.innerHTML = html;
+}
+document.getElementById('reviewBtn').addEventListener('click', ()=>{
+  renderReview();
+  document.getElementById('reviewPanel').style.display='block';
+});
+document.getElementById('reviewClose').addEventListener('click', ()=>{
+  document.getElementById('reviewPanel').style.display='none';
+});
+
+document.getElementById('form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const title = document.getElementById('title').value.trim();
+  if(!title) return;
+  tasks.push({
+    id: Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    title,
+    category: document.getElementById('category').value,
+    period: document.getElementById('period').value,
+    weight: document.getElementById('weight').value,
+    dueTime: document.getElementById('dueTime').value,
+    done:false
+  });
+  e.target.reset();
+  save();
+});
+
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  const data = JSON.stringify({tasks, streak}, null, 2);
+  let saved = false;
+  try{
+    if(typeof claude !== 'undefined'){
+      const downloads = await claude.use('downloads');
+      if(downloads){ await downloads.save({filename:'flow-backup.json', data}); saved = true; }
+    }
+  }catch(e){}
+  if(saved){ toast('Backup saved.'); return; }
+  try{
+    const blob = new Blob([data], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'flow-backup.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    toast('Backup downloaded.');
+    return;
+  }catch(e){}
+  try{
+    await navigator.clipboard.writeText(data);
+    toast('Copied to clipboard instead.');
+  }catch(e){
+    toast('Could not save or copy the backup on this device.');
+  }
+});
+
+document.getElementById('importBtn').addEventListener('click', ()=>{
+  document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const parsed = JSON.parse(reader.result);
+      if(parsed && Array.isArray(parsed.tasks)){
+        tasks = parsed.tasks;
+        streak = parsed.streak || 0;
+        localStorage.setItem(STREAK_KEY, String(streak));
+        save();
+        toast('Backup restored.');
+      } else {
+        toast("That file doesn't look like a Flow backup.");
+      }
+    }catch(err){ toast('Could not read that file.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+setupQuickRow();
+setInterval(updateCountdown, 1000);
+setInterval(()=>{ rollover(); render(); }, 60000);
+updateCountdown();
+updateDateStamp();
+render();
+</script>
+</body>
+</html>
